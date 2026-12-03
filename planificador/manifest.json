@@ -1,0 +1,18 @@
+{
+  "name": "Planificador Motherson",
+  "short_name": "Planificador",
+  "description": "Planificador diario de Ensamble e Inyección — dotación, cobertura y simulación de activación de líneas.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "orientation": "any",
+  "background_color": "#eef0f3",
+  "theme_color": "#2c5c86",
+  "lang": "es-AR",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

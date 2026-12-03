@@ -1,0 +1,608 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta charset="UTF-8">
+<title>Tablero PDCA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: cabecera con pestañas (Tablero, Calendario, Resumen), cuatro columnas PDCA, ficha de tarea con pestañas de análisis a la derecha (pantalla completa en celular). */
+:root{
+  --bg:#f2f5f9; --surface:#ffffff; --ink:#15202e; --muted:#5b697c; --line:#dbe2ec; --soft:#e9eef5;
+  --p:#2b6fd6; --d:#c97c00; --c:#0e8a85; --a:#2f9b57;
+  --p-bg:#e6efff; --d-bg:#fff2d9; --c-bg:#dcf4f2; --a-bg:#e0f5e8;
+  --alta:#c42b2b; --media:#b57600; --baja:#6b7789;
+  --danger:#c42b2b; --ok:#2f9b57; --focus:#2b6fd6;
+  --f-display:"Barlow Condensed","Arial Narrow",sans-serif; --f-body:"Barlow",system-ui,sans-serif; --f-mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e151e; --surface:#162130; --ink:#e7edf5; --muted:#98a7ba; --line:#263548; --soft:#1d2a3b;
+  --p:#6ea3ff; --d:#f0b04a; --c:#4fd0c9; --a:#62d08a;
+  --p-bg:#182b4a; --d-bg:#3a2d12; --c-bg:#10343a; --a-bg:#143a25;
+  --alta:#ff7a7a; --media:#f0b04a; --baja:#9aa8bb; --danger:#ff7a7a; --ok:#62d08a; --focus:#6ea3ff; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0e151e; --surface:#162130; --ink:#e7edf5; --muted:#98a7ba; --line:#263548; --soft:#1d2a3b;
+  --p:#6ea3ff; --d:#f0b04a; --c:#4fd0c9; --a:#62d08a;
+  --p-bg:#182b4a; --d-bg:#3a2d12; --c-bg:#10343a; --a-bg:#143a25;
+  --alta:#ff7a7a; --media:#f0b04a; --baja:#9aa8bb; --danger:#ff7a7a; --ok:#62d08a; --focus:#6ea3ff; color-scheme:dark;}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45;padding-inline:clamp(16px,3vw,32px);padding-block:20px 40px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:.01em}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-end;justify-content:space-between;max-width:1400px;margin:0 auto 14px}
+.top h1{font-size:2.1rem;line-height:1}
+.sub{color:var(--muted);margin:4px 0 0;max-width:64ch}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:9px 14px;cursor:pointer;font-weight:600;min-height:40px}
+.btn:hover{background:var(--soft)}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.primary:hover{opacity:.9}
+.btn.danger{color:var(--danger)}
+.btn.small{min-height:32px;padding:5px 10px;font-size:.85rem}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.tabs{display:flex;gap:4px;max-width:1400px;margin:0 auto 16px;border-bottom:1px solid var(--line)}
+.tabs button{border:none;background:none;padding:10px 16px;font-weight:600;cursor:pointer;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px;min-height:44px}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+.avance{max-width:1400px;margin:0 auto 18px}
+.avance-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--soft)}
+.avance-bar i{display:block;height:100%;min-width:0}
+.avance-leg{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px;font-size:.85rem;color:var(--muted)}
+.avance-leg b{color:var(--ink);font-variant-numeric:tabular-nums}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;max-width:1400px;margin:0 auto}
+@media (max-width:1000px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:620px){.board{grid-template-columns:minmax(0,1fr)}}
+.col{background:var(--soft);border-radius:12px;padding:12px;min-height:160px;display:flex;flex-direction:column;gap:10px}
+.col-h{display:flex;flex-direction:column;gap:2px;padding:2px 2px 6px}
+.col-h .t{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.col-h h2{font-size:1.45rem;display:flex;align-items:center;gap:8px}
+.col-h .ltr{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:7px;color:#fff;font-size:1rem}
+.col-h .n{font-family:var(--f-mono);font-size:.9rem;color:var(--muted)}
+.col-h p{margin:0;color:var(--muted);font-size:.82rem}
+.col[data-f="P"] .ltr{background:var(--p)} .col[data-f="D"] .ltr{background:var(--d)} .col[data-f="C"] .ltr{background:var(--c)} .col[data-f="A"] .ltr{background:var(--a)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:11px 12px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:7px;width:100%}
+.card:hover{border-color:var(--muted)}
+.card .id{font-family:var(--f-mono);font-size:.78rem;color:var(--muted)}
+.card .ti{font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{font-size:.74rem;font-weight:600;border-radius:999px;padding:2px 9px;background:var(--soft);color:var(--muted);white-space:nowrap}
+.chip.alta{background:color-mix(in srgb,var(--alta) 16%,transparent);color:var(--alta)}
+.chip.media{background:color-mix(in srgb,var(--media) 18%,transparent);color:var(--media)}
+.chip.baja{background:var(--soft);color:var(--baja)}
+.chip.est{background:var(--bg);border:1px solid var(--line);color:var(--ink)}
+.chip.tipo{background:var(--p-bg);color:var(--p)}
+.venc{font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.venc.atraso{color:var(--danger);font-weight:600}
+.vacio{color:var(--muted);font-size:.85rem;padding:10px 4px}
+.estado-red{max-width:1400px;margin:0 auto 14px;font-size:.85rem;color:var(--muted)}
+.wrap{max-width:1400px;margin:0 auto}
+/* resumen */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:18px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi b{display:block;font-family:var(--f-display);font-size:2rem;line-height:1.05;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--muted);font-size:.82rem}
+.kpi.mal b{color:var(--danger)} .kpi.bien b{color:var(--ok)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.panel h3{font-size:1.2rem;margin-bottom:8px}
+.dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:820px){.dos{grid-template-columns:minmax(0,1fr)}}
+.barra{display:grid;grid-template-columns:110px 1fr 28px;gap:8px;align-items:center;font-size:.88rem;margin:5px 0}
+.barra .b{height:10px;background:var(--soft);border-radius:5px;overflow:hidden}
+.barra .b i{display:block;height:100%;background:var(--p)}
+.lista{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px;font-size:.9rem}
+.lista li{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.lista button{background:none;border:none;padding:0;cursor:pointer;text-align:left;font-weight:600}
+.lista button:hover{text-decoration:underline}
+/* calendario */
+.cal-h{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.cal-h h2{font-size:1.6rem;min-width:11ch;text-transform:capitalize}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+.cal .dw{background:var(--soft);padding:6px;font-size:.78rem;font-weight:600;color:var(--muted);text-align:center;text-transform:uppercase;letter-spacing:.05em}
+.cal .d{min-height:92px;border-top:1px solid var(--line);border-left:1px solid var(--line);padding:4px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.cal .d:nth-child(7n+1){border-left:none}
+.cal .d.otro{background:color-mix(in srgb,var(--soft) 55%,transparent);color:var(--muted)}
+.cal .d.hoy{box-shadow:inset 0 0 0 2px var(--p)}
+.cal .d .n{font-size:.78rem;font-variant-numeric:tabular-nums}
+.cal .ev{font-size:.72rem;font-weight:600;border-radius:5px;padding:2px 5px;border:none;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;max-width:100%}
+.cal .ev.p{background:var(--p)} .cal .ev.d{background:var(--d)} .cal .ev.c{background:var(--c)} .cal .ev.a{background:var(--a)}
+.cal .ev.atraso{outline:2px solid var(--danger)}
+.cal .mas{font-size:.7rem;color:var(--muted)}
+@media (max-width:620px){.cal .d{min-height:64px}.cal .ev{font-size:.64rem}}
+.tl{margin-top:16px}
+.tl-row{display:grid;grid-template-columns:minmax(120px,220px) 1fr;gap:10px;align-items:center;margin:6px 0;font-size:.85rem}
+.tl-row .nom{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl-t{position:relative;height:22px;background:var(--soft);border-radius:6px}
+.tl-b{position:absolute;top:3px;bottom:3px;border-radius:4px;color:#fff;font-size:.7rem;font-weight:700;padding:0 6px;display:flex;align-items:center;overflow:hidden;cursor:pointer;border:none}
+.tl-b.p{background:var(--p)} .tl-b.d{background:var(--d)} .tl-b.c{background:var(--c)} .tl-b.a{background:var(--a)}
+.tl-hoy{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--danger)}
+.tl-eje{display:grid;grid-template-columns:minmax(120px,220px) 1fr;gap:10px;font-size:.72rem;color:var(--muted)}
+.tl-eje .e{display:flex;justify-content:space-between}
+/* ficha */
+.ficha-bg{position:fixed;inset:0;background:rgba(8,14,22,.45);z-index:20;display:flex;justify-content:flex-end}
+.ficha{background:var(--surface);width:min(720px,100%);height:100%;overflow:auto;padding:18px clamp(16px,3vw,26px) 28px;display:flex;flex-direction:column;gap:14px;padding-top:calc(18px + env(safe-area-inset-top,0px));padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))}
+.ficha h2{font-size:1.6rem}
+.ficha-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.fases{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.fases button{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 4px;font-weight:600;cursor:pointer;font-size:.85rem;min-height:40px}
+.fases button[aria-pressed="true"]{color:#fff;border-color:transparent}
+.fases button[data-f="P"][aria-pressed="true"]{background:var(--p)} .fases button[data-f="D"][aria-pressed="true"]{background:var(--d)}
+.fases button[data-f="C"][aria-pressed="true"]{background:var(--c)} .fases button[data-f="A"][aria-pressed="true"]{background:var(--a)}
+.subtabs{display:flex;gap:4px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.subtabs button{border:none;background:none;padding:8px 12px;font-weight:600;cursor:pointer;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px;font-size:.9rem}
+.subtabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:560px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
+label{display:flex;flex-direction:column;gap:4px;font-size:.78rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+input,select,textarea{font:inherit;font-size:.95rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;min-width:0;text-transform:none;letter-spacing:0;font-weight:400}
+textarea{resize:vertical;min-height:70px}
+textarea.prompt,textarea.mono{font-family:var(--f-mono);font-size:.78rem;line-height:1.5}
+textarea.prompt{min-height:220px}
+.fase-bloque{border-left:4px solid var(--line);padding:2px 0 2px 12px;display:flex;flex-direction:column;gap:8px}
+.fase-bloque.P{border-color:var(--p)} .fase-bloque.D{border-color:var(--d)} .fase-bloque.C{border-color:var(--c)} .fase-bloque.A{border-color:var(--a)}
+.fase-bloque h3{font-size:1.15rem}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.hist{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:.85rem;color:var(--muted)}
+.hist b{color:var(--ink);font-weight:600}
+.pie{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.aviso{font-size:.85rem;color:var(--muted)}
+.fish{width:100%;height:auto;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.fish text{fill:var(--ink);font-family:var(--f-body)}
+.fish .l{stroke:var(--muted);stroke-width:2;fill:none}
+.fish .cat{font-weight:700;font-size:12px;fill:var(--p)}
+.porque{display:grid;grid-template-columns:34px 1fr;gap:8px;align-items:center}
+.porque b{font-family:var(--f-display);font-size:1.3rem;color:var(--c)}
+/* modales */
+.modal-bg{position:fixed;inset:0;background:rgba(8,14,22,.5);z-index:30;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:var(--surface);border-radius:14px;width:min(820px,100%);max-height:92vh;overflow:auto;padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.modal h2{font-size:1.5rem}
+.prev{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:.88rem;display:flex;flex-direction:column;gap:4px}
+.prev .k{color:var(--muted);font-size:.75rem;text-transform:uppercase;letter-spacing:.05em}
+.warn{background:color-mix(in srgb,var(--d) 16%,transparent);color:var(--ink);border-radius:8px;padding:8px 10px;font-size:.85rem}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:600;font-size:.88rem;z-index:60}
+@media (prefers-reduced-motion:no-preference){.ficha{animation:in .18s ease-out}@keyframes in{from{transform:translateX(24px);opacity:.6}to{transform:none;opacity:1}}}
+</style>
+
+<div class="top">
+  <div>
+    <h1>Tablero PDCA</h1>
+    <p class="sub">Seguimiento de lo que Planificación y Logística pide y resuelve: cada tarea recorre Planificar, Hacer, Verificar y Actuar, con las herramientas de calidad a mano.</p>
+  </div>
+  <div class="actions">
+    <button class="btn" id="btnPlantilla" type="button">Plantilla para la IA</button>
+    <button class="btn primary" id="btnPegar" type="button">+ Pegar tarea</button>
+    <button class="btn" id="btnNueva" type="button">Tarea en blanco</button>
+  </div>
+</div>
+
+<div class="tabs" role="tablist" id="tabs">
+  <button role="tab" data-v="tablero" aria-selected="true">Tablero</button>
+  <button role="tab" data-v="calendario" aria-selected="false">Calendario</button>
+  <button role="tab" data-v="resumen" aria-selected="false">Resumen</button>
+</div>
+<div class="estado-red" id="estado" role="status"></div>
+<div id="vista"></div>
+<div id="ficha"></div>
+<div id="modal"></div>
+<div id="toast" hidden class="toast"></div>
+
+<script>
+const FASES = {
+  P:{nombre:"Planificar", desc:"Definir objetivos, procesos y recursos.", cls:"p"},
+  D:{nombre:"Hacer", desc:"Implementar el plan en pequeña escala o piloto.", cls:"d"},
+  C:{nombre:"Verificar", desc:"Medir y analizar resultados frente a lo planificado.", cls:"c"},
+  A:{nombre:"Actuar", desc:"Estandarizar si funciona; ajustar si no.", cls:"a"}
+};
+const ORDEN = ["P","D","C","A"];
+const ESTADOS = ["Borrador","Listo para enviar","Enviada a Sistemas","En desarrollo","En prueba","Validada","Estandarizada","A ajustar"];
+const CERRADOS = ["Validada","Estandarizada"];
+const TIPOS = ["Pedido","Problema","Mejora","Consulta"];
+const PRIO = {alta:0, media:1, baja:2};
+const M6 = [["mano","Mano de obra"],["maquina","Máquina"],["metodo","Método"],["material","Material"],["medicion","Medición"],["medio","Medio ambiente"]];
+const W2H = [["que","Qué"],["porque","Por qué"],["quien","Quién"],["donde","Dónde"],["cuando","Cuándo"],["como","Cómo"],["cuanto","Cuánto"]];
+const D8 = [["d1","D1 · Equipo"],["d2","D2 · Descripción del problema"],["d3","D3 · Acción de contención"],["d4","D4 · Causa raíz"],["d5","D5 · Acción correctiva"],["d6","D6 · Implementación y verificación"],["d7","D7 · Prevención de repetición"],["d8","D8 · Cierre y reconocimiento"]];
+
+const LS = "pdca_tareas_v1";
+function cargarLocal(){ try{ tareas = JSON.parse(localStorage.getItem(LS)||"[]").sort((a,b)=>a.n-b.n); }catch(e){ tareas = []; } }
+function guardarLocal(){ try{ localStorage.setItem(LS, JSON.stringify(tareas)); }catch(e){ toast("No se pudo guardar en este navegador"); } }
+async function escribirDoc(id, doc){
+  if(db){ await db.doc("tareas/"+id).set(doc); return; }
+  const obj = Object.assign({id:id}, doc), i = tareas.findIndex(t => t.id === id);
+  if(i >= 0) tareas[i] = obj; else tareas.push(obj);
+  tareas.sort((a,b)=>a.n-b.n); guardarLocal(); render(!!(abierta || nuevaId));
+}
+async function quitarDoc(id){
+  if(db){ await db.doc("tareas/"+id).delete(); return; }
+  tareas = tareas.filter(t => t.id !== id); guardarLocal(); render(!!(abierta || nuevaId));
+}
+function aviso(txt, mal){ const e = $("estado"); e.textContent = txt; e.style.cssText = mal ? "background:color-mix(in srgb,var(--d) 18%,transparent);color:var(--ink);border-radius:8px;padding:9px 12px;font-weight:600;font-size:.9rem" : ""; }
+let db = null, puedeEscribir = true, tareas = [], vista = "tablero", mes = new Date().toISOString().slice(0,7), abierta = null, nuevaId = null, subtab = "pdca", descargas = null, sample = null;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const hoy = () => { const d = new Date(), p = n => String(n).padStart(2,"0"); return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate()); };
+const fmtF = iso => { if(!iso) return ""; const p = iso.split("-"); return p.length === 3 ? p[2]+"/"+p[1] : iso; };
+const nTxt = t => "T"+String(t.n).padStart(2,"0");
+const cerrada = t => CERRADOS.includes(t.estado);
+const vencida = t => t.compromiso && t.compromiso < hoy() && !cerrada(t);
+function toast(t){ const el=$("toast"); el.textContent=t; el.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>{el.hidden=true;},2400); }
+async function copiar(txt, ok){ try{ await navigator.clipboard.writeText(txt); toast(ok||"Copiado"); return true; }catch(e){ return false; } }
+
+/* ---------- formato estándar de tarea y plantilla para la IA ---------- */
+const FORMATO = `# TAREA: <título corto y concreto>
+Tipo: Pedido | Problema | Mejora | Consulta
+Área: <Inyección | Ensamble | Logística | Calidad | Sistemas | ...>
+Para: <quién la resuelve: Sistemas, Planificación, Maxi, ...>
+Prioridad: Alta | Media | Baja
+Fecha pedido: AAAA-MM-DD
+Fecha compromiso: AAAA-MM-DD (o dejar vacío)
+
+## Resumen
+<2 a 4 líneas: qué se necesita y para qué>
+
+## Objetivo
+<qué se quiere lograr y cómo se sabrá que se logró>
+
+## Alcance y recursos
+- <qué incluye / qué no incluye>
+- <personas, datos, archivos, sistemas necesarios>
+
+## Prueba piloto
+<cómo se prueba primero en chico: dónde, con qué, cuánto tiempo>
+
+## Cómo se mide
+- <indicador 1 con su meta>
+- <indicador 2>
+
+## Criterios de aceptación
+- <condición verificable 1>
+- <condición verificable 2>
+
+## Si funciona / si no
+<si funciona: cómo se estandariza (procedimiento, capacitación, documento). Si no: qué se ajusta>
+
+## Datos pendientes
+- <lo que falta definir; escribir PENDIENTE DE DATOS en vez de inventar>
+
+## Referencia funcional
+<prototipo, archivos o pantallas de referencia. Si hay un prototipo, pedir que se copie el mismo modelo, formato y temática>
+
+## 5W2H
+- Qué:
+- Por qué:
+- Quién:
+- Dónde:
+- Cuándo:
+- Cómo:
+- Cuánto:
+
+## 5 Porqués
+1.
+2.
+3.
+4.
+5.
+
+## 6M
+- Mano de obra:
+- Máquina:
+- Método:
+- Material:
+- Medición:
+- Medio ambiente:
+
+## 8D
+- D1 Equipo:
+- D2 Descripción del problema:
+- D3 Acción de contención:
+- D4 Causa raíz:
+- D5 Acción correctiva:
+- D6 Implementación y verificación:
+- D7 Prevención de repetición:
+- D8 Cierre y reconocimiento:
+
+## Pedido completo
+<texto completo, listo para pegarle a quien lo resuelve (requisitos, casos de prueba, pseudocódigo si hace falta)>`;
+
+const PLANTILLA = `Actuá como asistente de planificación industrial (Motherson Argentina, Inyección, Ensamble y Logística).
+Voy a contarte una tarea, un pedido o un problema. Devolvé SOLO un bloque en el formato exacto de abajo, en castellano rioplatense, sin texto antes ni después.
+
+Reglas:
+- No inventes datos (stocks, consumos, dotaciones, códigos, fechas). Si falta algo, escribí PENDIENTE DE DATOS y listalo en "Datos pendientes".
+- Si es un PEDIDO o MEJORA: completá Objetivo, Alcance, Piloto, Cómo se mide, Criterios de aceptación, 5W2H y Pedido completo. Podés dejar 5 Porqués, 6M y 8D vacíos.
+- Si es un PROBLEMA (desvío, falla, reclamo): completá además 5 Porqués, 6M (Ishikawa) y 8D (D1 a D8). La contención (D3) va primero.
+- En "Criterios de aceptación" poné condiciones que se puedan verificar con una prueba.
+- Si existe un prototipo funcionando, pedí en "Referencia funcional" que se copie el mismo modelo, formato y temática.
+- Dejá el campo "Fecha compromiso" vacío si no te la di.
+
+FORMATO:
+${FORMATO}
+
+TAREA:
+`;
+
+/* ---------- parser del formato estándar ---------- */
+const ACENTOS = new RegExp("["+String.fromCharCode(768)+"-"+String.fromCharCode(879)+"]","g");
+const norm = s => String(s||"").toLowerCase().normalize("NFD").replace(ACENTOS,"").replace(/\(.*?\)/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
+const SECCIONES = [["pedido completo","prompt"],["pedido para","prompt"],["prompt","prompt"],["datos pendientes","pendientes"],["pendiente","pendientes"],["preguntas abiertas","pendientes"],["supuesto","pendientes"],["criterio","aceptacion"],["aceptacion","aceptacion"],["casos de prueba","aceptacion"],["pruebas","aceptacion"],["validacion","aceptacion"],["como se mide","medicion"],["medicion","medicion"],["indicador","medicion"],["metrica","medicion"],["prueba piloto","piloto"],["piloto","piloto"],["implementacion","piloto"],["pasos","piloto"],["si funciona","actuar"],["actuar","actuar"],["estandariz","actuar"],["referencia","referencia"],["prototipo","referencia"],["5w2h","w2h"],["5 porques","porques"],["porques","porques"],["6m","m6"],["ishikawa","m6"],["8d","d8"],["alcance","alcance"],["recurso","alcance"],["requisito","alcance"],["requerimiento","alcance"],["regla","alcance"],["restriccion","alcance"],["condicion","alcance"],["entregable","alcance"],["instruccion","alcance"],["especificacion","alcance"],["objetivo","objetivo"],["finalidad","objetivo"],["proposito","objetivo"],["resultado esperado","objetivo"],["resumen","resumen"],["contexto","resumen"],["descripcion","resumen"],["antecedente","resumen"],["situacion","resumen"]];
+function seccionDe(texto){
+  const k = norm(texto), toks = k.split(" ");
+  const ok = (s) => /^[0-9]/.test(s[0]) ? toks.includes(s[0]) : k.startsWith(s[0]);
+  const ok2 = (s) => !/^[0-9]/.test(s[0]) && k.includes(s[0]);
+  const hit = SECCIONES.find(ok) || SECCIONES.find(ok2);
+  return hit ? hit[1] : null;
+}
+// detecta títulos de sección en cualquier estilo: "## X", "### X", "**X**", "1. X", "X:" y "X: texto en la misma línea"
+function detectaTitulo(l){
+  const t = l.trim(); if(!t) return null; let m;
+  if((m = t.match(/^(#{1,6})\s+(.+)$/))) return {text:m[2].replace(/:\s*$/,""), inline:"", nivel:m[1].length};
+  if((m = t.match(/^\*\*(.+?)\*\*\s*:?\s*(.*)$/)) && m[1].split(" ").length<=7) return {text:m[1].replace(/:\s*$/,""), inline:m[2]||"", nivel:9};
+  if((m = t.match(/^(?:\d+[.)]|[A-Z][.)])\s+(.{2,60})$/)) && !/[.;]$/.test(m[1]) && m[1].split(" ").length<=7) return {text:m[1].replace(/:\s*$/,""), inline:"", nivel:9};
+  if((m = t.match(/^([A-ZÁÉÍÓÚÑ][^:\-*•#]{2,45}):\s*(.*)$/)) && m[1].split(" ").length<=6) return {text:m[1], inline:m[2], nivel:9};
+  return null;
+}
+function parseFecha(v){ v = String(v||"").trim(); let m = v.match(/(\d{4})-(\d{2})-(\d{2})/); if(m) return m[0]; m = v.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/); if(m){ const y = m[3].length===2 ? "20"+m[3] : m[3]; return y+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0"); } return ""; }
+function kv(lines){ const o = {}; lines.forEach(l => { const m = l.replace(/^[-*•]\s*/,"").match(/^([^:]{1,40}):\s*(.*)$/); if(m) o[norm(m[1])] = m[2].trim(); }); return o; }
+function parseTarea(texto){
+  const T = String(texto||"").replace(/\r/g,"").trim(), out = {avisos:[]};
+  const lines = T.split("\n"); let i = 0, cab = [];
+  const mt = lines.findIndex(l => /^#\s+/.test(l));
+  if(mt>=0){ out.titulo = lines[mt].replace(/^#\s+/,"").replace(/^tarea\s*[:\-–]\s*/i,"").trim(); i = mt+1; }
+  const secs = {}; let cur = null, nivelCur = 0;
+  for(; i<lines.length; i++){
+    const l = lines[i], h = detectaTitulo(l), sec = h ? seccionDe(h.text) : null;
+    // dentro de «Pedido completo» solo corta un título de nivel ## (los ### y numerados son parte del texto)
+    if(sec && !(cur === "prompt" && nivelCur === 2 && h.nivel !== 2)){
+      cur = sec; nivelCur = h.nivel; if(secs[cur] === undefined) secs[cur] = [];
+      if(h.inline) secs[cur].push(h.inline);
+      continue;
+    }
+    if(cur) secs[cur].push(l); else cab.push(l);
+  }
+  const k = kv(cab);
+  const pick = (...names) => { for(const n of names){ if(k[n] !== undefined) return k[n]; } return ""; };
+  if(!out.titulo) out.titulo = pick("titulo","tarea");
+  const tipo = pick("tipo"); out.tipo = TIPOS.find(x => norm(x) === norm(tipo).split(" ")[0]) || (norm(tipo).includes("problema") ? "Problema" : "Pedido");
+  out.area = pick("area"); out.responsable = pick("para","responsable") || "Sistemas";
+  const pr = norm(pick("prioridad")); out.prioridad = pr.startsWith("alt") ? "alta" : pr.startsWith("baj") ? "baja" : "media";
+  out.pedido = parseFecha(pick("fecha pedido","pedido")) || hoy(); out.compromiso = parseFecha(pick("fecha compromiso","compromiso","vence"));
+  const txt = n => (secs[n]||[]).join("\n").replace(/^\s+|\s+$/g,"");
+  ["resumen","objetivo","alcance","piloto","medicion","aceptacion","actuar","pendientes","referencia","prompt"].forEach(n => { out[n] = txt(n); });
+  const w = kv(secs.w2h||[]); out.w2h = {}; W2H.forEach(([a,b]) => { out.w2h[a] = w[norm(b)] || w[a] || ""; });
+  out.porques = (secs.porques||[]).map(l => l.replace(/^\s*(\d+[.)]|[-*•])\s*/,"").trim()).filter(Boolean).slice(0,7);
+  const m = kv(secs.m6||[]); out.m6 = {}; M6.forEach(([a,b]) => { out.m6[a] = m[norm(b)] || ""; });
+  const d = {}; (secs.d8||[]).forEach(l => { const mm = l.replace(/^[-*•]\s*/,"").match(/^D\s*([1-8])\b[^:]*:\s*(.*)$/i); if(mm) d["d"+mm[1]] = mm[2].trim(); }); out.d8 = d;
+  const algo = ["objetivo","alcance","piloto","medicion","aceptacion","actuar"].some(n => out[n]);
+  if(!algo && !out.resumen){ out.avisos.push("No encontré el formato estándar: el texto se guardó completo en «Pedido completo». Probá «Procesar con Claude» para desglosarlo."); if(!out.prompt) out.prompt = T; out.libre = true; }
+  if(!out.titulo){ out.titulo = (T.split("\n").find(l => l.trim()) || "Tarea sin título").replace(/^#+\s*/,"").slice(0,90); out.avisos.push("No encontré el título: usé la primera línea."); }
+  if(!out.prompt) out.prompt = T;
+  if(!out.resumen){ const base = out.objetivo || out.alcance || ""; if(base) out.resumen = base.replace(/\s+/g," ").slice(0,300); }
+  return out;
+}
+
+/* ---------- vistas ---------- */
+function render(skipFicha){
+  document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.v === vista));
+  if(vista === "tablero") vTablero(); else if(vista === "calendario") vCalendario(); else vResumen();
+  if(!skipFicha) renderFicha();
+}
+function cardHtml(t){
+  const atraso = vencida(t);
+  return '<button type="button" class="card" data-id="'+esc(t.id)+'"><span class="id">'+nTxt(t)+(t.area?" · "+esc(t.area):"")+'</span><span class="ti">'+esc(t.titulo)+'</span>' +
+    '<span class="row"><span class="chip '+esc(t.prioridad)+'">'+esc(t.prioridad||"media")+'</span>'+(t.tipo?'<span class="chip tipo">'+esc(t.tipo)+'</span>':'')+'<span class="chip est">'+esc(t.estado||"Borrador")+'</span></span>' +
+    (t.compromiso ? '<span class="venc'+(atraso?" atraso":"")+'">Compromiso '+fmtF(t.compromiso)+(atraso?" · vencida":"")+'</span>' : "") + '</button>';
+}
+function vTablero(){
+  const total = tareas.length;
+  let h = '<section class="avance" aria-label="Avance del ciclo"><div class="avance-bar" role="img" aria-label="Tareas por fase">' +
+    ORDEN.map(f => { const n = tareas.filter(t=>t.fase===f).length; return n ? '<i style="width:'+(n/total*100)+'%;background:var(--'+FASES[f].cls+')"></i>' : ""; }).join("") + '</div><div class="avance-leg">' +
+    ORDEN.map(f => '<span><span class="dot" style="background:var(--'+FASES[f].cls+')"></span>'+FASES[f].nombre+' <b>'+tareas.filter(t=>t.fase===f).length+'</b></span>').join("") + '<span>Total <b>'+total+'</b></span></div></section><main class="board">';
+  ORDEN.forEach(f => {
+    const lista = tareas.filter(t=>t.fase===f).sort((a,b)=>(PRIO[a.prioridad]??1)-(PRIO[b.prioridad]??1) || a.n-b.n);
+    h += '<section class="col" data-f="'+f+'"><div class="col-h"><div class="t"><h2><span class="ltr">'+f+'</span>'+FASES[f].nombre+'</h2><span class="n">'+lista.length+'</span></div><p>'+FASES[f].desc+'</p></div>' +
+      (lista.length ? lista.map(cardHtml).join("") : '<div class="vacio">'+(total ? "Sin tareas en esta fase." : "Todavía no hay tareas. Tocá «Pegar tarea» para cargar la primera.")+'</div>') + '</section>';
+  });
+  $("vista").innerHTML = h + '</main>';
+  $("vista").querySelectorAll(".card").forEach(c => c.addEventListener("click", () => abrir(c.dataset.id)));
+}
+function diaMs(iso){ const p = iso.split("-"); return Date.UTC(+p[0], +p[1]-1, +p[2]); }
+function vCalendario(){
+  const [Y, M] = mes.split("-").map(Number), primero = new Date(Date.UTC(Y, M-1, 1)), diasMes = new Date(Date.UTC(Y, M, 0)).getUTCDate();
+  const off = (primero.getUTCDay()+6)%7, nombre = primero.toLocaleDateString("es-AR",{month:"long",year:"numeric",timeZone:"UTC"});
+  let h = '<div class="wrap"><div class="cal-h"><button class="btn small" id="mAnt" type="button">◀</button><h2>'+nombre+'</h2><button class="btn small" id="mSig" type="button">▶</button><button class="btn small" id="mHoy" type="button">Hoy</button><span class="aviso">Cada marca es la fecha de compromiso de una tarea; el color es su fase. Con borde rojo: vencida.</span></div><div class="cal">';
+  ["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"].forEach(d => { h += '<div class="dw">'+d+'</div>'; });
+  const celdas = Math.ceil((off+diasMes)/7)*7;
+  for(let i=0;i<celdas;i++){
+    const dia = i-off+1, fecha = new Date(Date.UTC(Y, M-1, dia)), iso = fecha.toISOString().slice(0,10), fuera = dia<1 || dia>diasMes;
+    const evs = tareas.filter(t => t.compromiso === iso), ini = tareas.filter(t => t.pedido === iso);
+    h += '<div class="d'+(fuera?" otro":"")+(iso===hoy()?" hoy":"")+'"><span class="n">'+fecha.getUTCDate()+'</span>' +
+      evs.slice(0,3).map(t => '<button type="button" class="ev '+FASES[t.fase].cls+(vencida(t)?" atraso":"")+'" data-id="'+esc(t.id)+'" title="'+esc(t.titulo)+'">'+nTxt(t)+' '+esc(t.titulo)+'</button>').join("") +
+      (evs.length>3 ? '<span class="mas">+'+(evs.length-3)+' más</span>' : "") + (ini.length ? '<span class="mas">'+ini.length+' pedida'+(ini.length>1?"s":"")+'</span>' : "") + '</div>';
+  }
+  h += '</div>';
+  // línea de tiempo: pedido → compromiso, 60 días desde el inicio del mes
+  const ini = diaMs(mes+"-01"), fin = ini + 62*86400000, rango = fin-ini, conFechas = tareas.filter(t => t.pedido && t.compromiso && diaMs(t.compromiso) >= ini && diaMs(t.pedido) <= fin).sort((a,b)=>a.compromiso<b.compromiso?-1:1);
+  h += '<div class="panel tl"><h3>Línea de tiempo (próximos 2 meses)</h3>';
+  if(!conFechas.length) h += '<p class="aviso">No hay tareas con fecha de pedido y de compromiso en este período.</p>';
+  else {
+    const pc = ms => Math.max(0, Math.min(100, (ms-ini)/rango*100));
+    h += conFechas.map(t => { const a = pc(diaMs(t.pedido)), b = pc(diaMs(t.compromiso)); return '<div class="tl-row"><span class="nom" title="'+esc(t.titulo)+'">'+nTxt(t)+' '+esc(t.titulo)+'</span><div class="tl-t"><button type="button" class="tl-b '+FASES[t.fase].cls+'" data-id="'+esc(t.id)+'" style="left:'+a+'%;width:'+Math.max(2,b-a)+'%" title="'+fmtF(t.pedido)+' → '+fmtF(t.compromiso)+' · '+FASES[t.fase].nombre+'">'+FASES[t.fase].nombre+'</button>'+(diaMs(hoy())>=ini && diaMs(hoy())<=fin ? '<span class="tl-hoy" style="left:'+pc(diaMs(hoy()))+'%" title="Hoy"></span>' : '')+'</div></div>'; }).join("");
+    h += '<div class="tl-eje"><span></span><div class="e"><span>'+fmtF(mes+"-01")+'</span><span>'+fmtF(new Date(fin).toISOString().slice(0,10))+'</span></div></div>';
+  }
+  $("vista").innerHTML = h + '</div></div>';
+  const mover = d => { const dt = new Date(Date.UTC(Y, M-1+d, 1)); mes = dt.toISOString().slice(0,7); render(); };
+  $("mAnt").onclick = () => mover(-1); $("mSig").onclick = () => mover(1); $("mHoy").onclick = () => { mes = hoy().slice(0,7); render(); };
+  $("vista").querySelectorAll("[data-id]").forEach(b => b.addEventListener("click", () => abrir(b.dataset.id)));
+}
+function vResumen(){
+  const tot = tareas.length, cerr = tareas.filter(cerrada), venc = tareas.filter(vencida), sinF = tareas.filter(t => !t.compromiso && !cerrada(t));
+  const aTiempo = cerr.filter(t => !t.compromiso || !t.cerradaEn || t.cerradaEn <= t.compromiso).length;
+  const pct = tot ? Math.round(cerr.length/tot*100) : 0;
+  const porArea = {}; tareas.forEach(t => { const a = t.area || "Sin área"; (porArea[a] = porArea[a] || {n:0,c:0}).n++; if(cerrada(t)) porArea[a].c++; });
+  const mov = []; tareas.forEach(t => (t.historial||[]).forEach(h => mov.push({t:h.t, txt:h.txt, tarea:t}))); mov.sort((a,b)=>a.t<b.t?1:a.t>b.t?-1:0);
+  const maxA = Math.max(1, ...Object.values(porArea).map(a=>a.n));
+  let h = '<div class="wrap"><div class="actions" style="margin-bottom:12px"><button class="btn" id="rCopiar" type="button">Copiar resumen</button><button class="btn" id="rDescargar" type="button">Descargar resumen (.md)</button></div>' +
+    '<div class="kpis"><div class="kpi"><b>'+tot+'</b><span>tareas en seguimiento</span></div><div class="kpi bien"><b>'+cerr.length+'</b><span>cerradas ('+pct+'%)</span></div><div class="kpi"><b>'+(tot-cerr.length)+'</b><span>en curso</span></div><div class="kpi '+(venc.length?"mal":"bien")+'"><b>'+venc.length+'</b><span>vencidas</span></div><div class="kpi"><b>'+sinF.length+'</b><span>sin fecha de compromiso</span></div><div class="kpi"><b>'+aTiempo+'/'+cerr.length+'</b><span>cerradas a tiempo</span></div></div>' +
+    '<div class="dos"><div class="panel"><h3>Por fase del ciclo</h3>' + ORDEN.map(f => { const n = tareas.filter(t=>t.fase===f).length; return '<div class="barra"><span>'+FASES[f].nombre+'</span><div class="b"><i style="width:'+(tot?n/tot*100:0)+'%;background:var(--'+FASES[f].cls+')"></i></div><b>'+n+'</b></div>'; }).join("") + '</div>' +
+    '<div class="panel"><h3>Por área</h3>' + (Object.keys(porArea).length ? Object.entries(porArea).map(([a,v]) => '<div class="barra"><span title="'+esc(a)+'">'+esc(a)+'</span><div class="b"><i style="width:'+(v.n/maxA*100)+'%"></i></div><b>'+v.n+'</b></div>').join("") : '<p class="aviso">Sin tareas.</p>') + '</div></div>' +
+    '<div class="dos"><div class="panel"><h3>Vencidas</h3>' + (venc.length ? '<ul class="lista">'+venc.map(t => '<li><button data-id="'+esc(t.id)+'">'+nTxt(t)+' '+esc(t.titulo)+'</button><span class="venc atraso">compromiso '+fmtF(t.compromiso)+'</span></li>').join("")+'</ul>' : '<p class="aviso">Ninguna tarea vencida.</p>') + '</div>' +
+    '<div class="panel"><h3>Últimos movimientos</h3>' + (mov.length ? '<ul class="lista">'+mov.slice(0,8).map(m => '<li><span class="venc">'+fmtF(m.t)+'</span><button data-id="'+esc(m.tarea.id)+'">'+nTxt(m.tarea)+'</button><span>'+esc(m.txt)+'</span></li>').join("")+'</ul>' : '<p class="aviso">Sin movimientos.</p>') + '</div></div></div>';
+  $("vista").innerHTML = h;
+  $("vista").querySelectorAll("[data-id]").forEach(b => b.addEventListener("click", () => abrir(b.dataset.id)));
+  const md = resumenMd(); $("rCopiar").onclick = async () => { if(!await copiar(md, "Resumen copiado")) toast("No se pudo copiar"); };
+  $("rDescargar").onclick = async () => { if(!descargas){ toast("La descarga no está disponible acá: usá Copiar resumen"); return; } try{ await descargas.save({filename:"Resumen-PDCA-"+hoy()+".md", data:md}); toast("Archivo guardado"); }catch(e){ if(e && e.code !== "declined") toast("No se pudo descargar"); } };
+}
+function resumenMd(){
+  const L = ["# Resumen de tareas — "+hoy().split("-").reverse().join("/"), "", "Total: "+tareas.length+" · Cerradas: "+tareas.filter(cerrada).length+" · Vencidas: "+tareas.filter(vencida).length, ""];
+  ORDEN.forEach(f => { const l = tareas.filter(t=>t.fase===f); L.push("## "+FASES[f].nombre+" ("+l.length+")"); l.forEach(t => L.push("- "+nTxt(t)+" "+t.titulo+" — "+(t.estado||"Borrador")+", prioridad "+(t.prioridad||"media")+(t.compromiso?", compromiso "+fmtF(t.compromiso):"")+(vencida(t)?" (VENCIDA)":""))); L.push(""); });
+  return L.join("\n");
+}
+
+/* ---------- ficha de tarea ---------- */
+function abrir(id){ abierta = id; nuevaId = null; subtab = "pdca"; renderFicha(); }
+function cerrarFicha(){ abierta = null; nuevaId = null; renderFicha(); }
+const vacia = () => ({n:tareas.reduce((m,x)=>Math.max(m,x.n||0),0)+1, titulo:"", tipo:"Pedido", area:"Inyección", prioridad:"media", fase:"P", estado:"Borrador", responsable:"Sistemas", pedido:hoy(), compromiso:"", resumen:"", objetivo:"", alcance:"", piloto:"", medicion:"", aceptacion:"", actuar:"", pendientes:"", referencia:"", w2h:{}, porques:[], m6:{}, d8:{}, prompt:"", notas:"", historial:[]});
+let borrador = null;
+function fichaTarea(){ if(nuevaId) return borrador; return tareas.find(x => x.id === abierta); }
+function ta(id, v, ro, cls){ return '<textarea id="'+id+'"'+(cls?' class="'+cls+'"':'')+ro+'>'+esc(v)+'</textarea>'; }
+function fishSvg(t){
+  const W = 640, H = 250, cat = (k) => (t.m6 && t.m6[k]) || "", cortar = s => { s = String(s).replace(/\s+/g," ").trim(); return s.length > 34 ? s.slice(0,33)+"…" : s; };
+  const top = [["mano","Mano de obra",110],["maquina","Máquina",270],["metodo","Método",430]], bot = [["material","Material",110],["medicion","Medición",270],["medio","Medio ambiente",430]];
+  let s = '<svg class="fish" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Diagrama de espina de pescado"><line class="l" x1="20" y1="125" x2="540" y2="125"/><polygon points="540,105 540,145 585,125" fill="var(--p)"/><text x="548" y="100" font-size="11" font-weight="700" text-anchor="start">Problema</text>';
+  top.forEach(([k,n,x]) => { s += '<line class="l" x1="'+x+'" y1="30" x2="'+(x+55)+'" y2="125"/><text class="cat" x="'+(x-10)+'" y="22">'+n+'</text><text x="'+(x-10)+'" y="46" font-size="10.5">'+esc(cortar(cat(k)).slice(0,24))+'</text><text x="'+(x-10)+'" y="59" font-size="10.5">'+esc(cortar(cat(k)).slice(24))+'</text>'; });
+  bot.forEach(([k,n,x]) => { s += '<line class="l" x1="'+x+'" y1="220" x2="'+(x+55)+'" y2="125"/><text class="cat" x="'+(x-10)+'" y="240">'+n+'</text><text x="'+(x-10)+'" y="198" font-size="10.5">'+esc(cortar(cat(k)).slice(0,24))+'</text><text x="'+(x-10)+'" y="211" font-size="10.5">'+esc(cortar(cat(k)).slice(24))+'</text>'; });
+  return s + '</svg>';
+}
+function renderFicha(){
+  const cont = $("ficha");
+  if(!abierta && !nuevaId){ cont.innerHTML = ""; return; }
+  const t = fichaTarea(); if(!t){ cont.innerHTML = ""; return; }
+  const ro = puedeEscribir ? "" : " disabled", nueva = !!nuevaId, esProb = t.tipo === "Problema";
+  const tabs = esProb ? [["d8","8D"],["pdca","PDCA"],["analisis","Porqués y 6M"],["w2h","5W2H"],["pedido","Pedido completo"],["hist","Historial"]] : [["pdca","PDCA"],["w2h","5W2H"],["analisis","Porqués y 6M"],["d8","8D"],["pedido","Pedido completo"],["hist","Historial"]];
+  if(!tabs.some(x => x[0] === subtab)) subtab = tabs[0][0];
+  let cuerpo = "";
+  if(subtab === "pdca"){
+    cuerpo = '<div class="fase-bloque P"><h3>Planificar</h3><label>Objetivo'+ta("fObjetivo",t.objetivo,ro)+'</label><label>Alcance y recursos'+ta("fAlcance",t.alcance,ro)+'</label></div>' +
+      '<div class="fase-bloque D"><h3>Hacer</h3><label>Prueba piloto'+ta("fPiloto",t.piloto,ro)+'</label></div>' +
+      '<div class="fase-bloque C"><h3>Verificar</h3><label>Cómo se mide'+ta("fMedicion",t.medicion,ro)+'</label><label>Criterios de aceptación (cómo sabemos que está bien)'+ta("fAcep",t.aceptacion,ro)+'</label></div>' +
+      '<div class="fase-bloque A"><h3>Actuar</h3><label>Si funciona se estandariza; si no, se ajusta'+ta("fActuar",t.actuar,ro)+'</label></div>' +
+      '<label>Datos pendientes'+ta("fPend",t.pendientes,ro)+'</label><label>Referencia funcional (prototipo, archivos, pantallas)'+ta("fRef",t.referencia,ro)+'</label><label>Notas del seguimiento'+ta("fNotas",t.notas,ro)+'</label>';
+  } else if(subtab === "w2h"){
+    cuerpo = '<p class="aviso">5W2H: qué, por qué, quién, dónde, cuándo, cómo y cuánto. Sirve para definir bien un pedido antes de pasarlo.</p><div class="grid2">' + W2H.map(([k,n]) => '<label>'+n+'<textarea id="w_'+k+'"'+ro+'>'+esc((t.w2h||{})[k])+'</textarea></label>').join("") + '</div>';
+  } else if(subtab === "analisis"){
+    const pq = t.porques && t.porques.length ? t.porques : ["","","","",""];
+    cuerpo = '<h3>5 Porqués</h3><p class="aviso">Preguntá «¿por qué?» sobre cada respuesta hasta llegar a la causa raíz.</p>' + pq.concat(["","","","",""]).slice(0,5).map((x,i) => '<div class="porque"><b>'+(i+1)+'</b><input id="pq_'+i+'" value="'+esc(x)+'"'+ro+'></div>').join("") +
+      '<h3 style="margin-top:8px">6M · espina de pescado (Ishikawa)</h3>' + fishSvg(t) + '<div class="grid2">' + M6.map(([k,n]) => '<label>'+n+'<textarea id="m_'+k+'"'+ro+'>'+esc((t.m6||{})[k])+'</textarea></label>').join("") + '</div><p class="aviso">El dibujo se actualiza al guardar.</p>';
+  } else if(subtab === "d8"){
+    cuerpo = '<p class="aviso">8D para problemas: la contención (D3) se hace primero, antes de buscar la causa.</p>' + D8.map(([k,n]) => '<label>'+n+'<textarea id="d_'+k+'"'+ro+'>'+esc((t.d8||{})[k])+'</textarea></label>').join("");
+  } else if(subtab === "pedido"){
+    cuerpo = '<label>Resumen'+ta("fResumen",t.resumen,ro)+'</label><label>Pedido completo (texto para quien lo resuelve)'+ta("fPrompt",t.prompt,ro,"prompt")+'</label><div class="tools"><button class="btn" id="fCopiar" type="button">Copiar pedido</button><button class="btn" id="fDescargar" type="button">Descargar .md</button></div>';
+  } else {
+    cuerpo = '<ul class="hist">'+((t.historial||[]).slice().reverse().map(h=>'<li><b>'+fmtF(h.t)+'</b> · '+esc(h.txt)+'</li>').join("") || '<li>Sin movimientos todavía.</li>')+'</ul>';
+  }
+  cont.innerHTML = '<div class="ficha-bg" id="bg"><div class="ficha" role="dialog" aria-modal="true" aria-label="Ficha de tarea">' +
+    '<div class="ficha-top"><div><span style="font-family:var(--f-mono);color:var(--muted);font-size:.8rem">'+nTxt(t)+'</span><h2>'+(nueva && !t.titulo ? "Nueva tarea" : esc(t.titulo))+'</h2></div><button class="btn" id="fCerrar" type="button">Cerrar</button></div>' +
+    '<div class="fases" id="fFases" role="group" aria-label="Fase del ciclo">'+ORDEN.map(f=>'<button type="button" data-f="'+f+'" aria-pressed="'+(t.fase===f)+'"'+ro+'>'+FASES[f].nombre+'</button>').join("")+'</div><p class="aviso" id="fDesc">'+FASES[t.fase].desc+'</p>' +
+    '<label>Título<input id="fTitulo" value="'+esc(t.titulo)+'"'+ro+'></label>' +
+    '<div class="grid3"><label>Tipo<select id="fTipo"'+ro+'>'+TIPOS.map(x=>'<option'+(t.tipo===x?" selected":"")+'>'+x+'</option>').join("")+'</select></label><label>Área<input id="fArea" value="'+esc(t.area)+'"'+ro+'></label><label>Responsable<input id="fResp" value="'+esc(t.responsable)+'"'+ro+'></label>' +
+    '<label>Prioridad<select id="fPrio"'+ro+'>'+["alta","media","baja"].map(p=>'<option'+(t.prioridad===p?" selected":"")+'>'+p+'</option>').join("")+'</select></label><label>Estado<select id="fEstado"'+ro+'>'+ESTADOS.map(p=>'<option'+(t.estado===p?" selected":"")+'>'+p+'</option>').join("")+'</select></label><label>Fecha de pedido<input type="date" id="fPedido" value="'+esc(t.pedido)+'"'+ro+'></label><label>Compromiso<input type="date" id="fComp" value="'+esc(t.compromiso)+'"'+ro+'></label></div>' +
+    '<div class="subtabs" id="subtabs" role="tablist">'+tabs.map(x=>'<button type="button" role="tab" data-s="'+x[0]+'" aria-selected="'+(subtab===x[0])+'">'+x[1]+'</button>').join("")+'</div>' + '<div id="cuerpo" style="display:flex;flex-direction:column;gap:12px">'+cuerpo+'</div>' +
+    (puedeEscribir ? '<div class="pie"><button class="btn primary" id="fGuardar" type="button">'+(nueva?"Crear tarea":"Guardar cambios")+'</button>'+(nueva?"":'<button class="btn danger" id="fBorrar" type="button">Eliminar</button>')+'</div>' : '<p class="aviso">Solo lectura: tu acceso permite ver el seguimiento, no editarlo.</p>') + '</div></div>';
+  let faseSel = t.fase;
+  $("fCerrar").onclick = cerrarFicha;
+  $("bg").addEventListener("click", e => { if(e.target.id === "bg") cerrarFicha(); });
+  document.querySelectorAll("#fFases button").forEach(b => b.onclick = () => { faseSel = b.dataset.f; document.querySelectorAll("#fFases button").forEach(x=>x.setAttribute("aria-pressed", x.dataset.f===faseSel)); $("fDesc").textContent = FASES[faseSel].desc; });
+  document.querySelectorAll("#subtabs button").forEach(b => b.onclick = () => { leerCampos(t); subtab = b.dataset.s; renderFicha(); });
+  const cp = $("fCopiar"); if(cp){ cp.onclick = async () => { if(!await copiar($("fPrompt").value, "Pedido copiado")){ $("fPrompt").focus(); $("fPrompt").select(); toast("Seleccionado: copialo con Ctrl+C"); } }; }
+  const dl = $("fDescargar"); if(dl){ dl.onclick = async () => { if(!descargas){ toast("La descarga no está disponible acá: usá Copiar pedido"); return; } try{ await descargas.save({filename:nTxt(t)+".md", data:$("fPrompt").value||" "}); toast("Archivo guardado"); }catch(e){ if(e && e.code !== "declined") toast("No se pudo descargar: usá Copiar pedido"); } }; }
+  if(puedeEscribir){
+    $("fGuardar").onclick = () => guardar(t, faseSel);
+    const bb = $("fBorrar"); if(bb) bb.onclick = () => { bb.outerHTML = '<span class="aviso">¿Eliminar esta tarea?</span><button class="btn danger" id="fSi" type="button">Sí, eliminar</button><button class="btn" id="fNo" type="button">No</button>'; $("fSi").onclick = eliminar; $("fNo").onclick = renderFicha; };
+  }
+}
+// pasa lo escrito en pantalla al objeto en memoria (para no perderlo al cambiar de pestaña)
+function leerCampos(t){
+  const v = id => { const e = $(id); return e ? e.value : undefined; }, set = (k, id) => { const x = v(id); if(x !== undefined) t[k] = x; };
+  ["titulo:fTitulo","area:fArea","responsable:fResp","prioridad:fPrio","estado:fEstado","pedido:fPedido","compromiso:fComp","tipo:fTipo","objetivo:fObjetivo","alcance:fAlcance","piloto:fPiloto","medicion:fMedicion","aceptacion:fAcep","actuar:fActuar","pendientes:fPend","referencia:fRef","notas:fNotas","resumen:fResumen","prompt:fPrompt"].forEach(p => { const [k,id] = p.split(":"); set(k,id); });
+  if($("w_que")){ t.w2h = {}; W2H.forEach(([k]) => { t.w2h[k] = $("w_"+k).value; }); }
+  if($("pq_0")){ t.porques = [0,1,2,3,4].map(i => $("pq_"+i).value); t.m6 = {}; M6.forEach(([k]) => { t.m6[k] = $("m_"+k).value; }); }
+  if($("d_d1")){ t.d8 = {}; D8.forEach(([k]) => { t.d8[k] = $("d_"+k).value; }); }
+}
+async function guardar(t, faseSel){
+  leerCampos(t);
+  if(!String(t.titulo).trim()){ toast("Poné un título"); return; }
+  const prev = nuevaId ? null : tareas.find(x => x.id === abierta), hist = (t.historial||[]).slice();
+  if(nuevaId) hist.push({t:hoy(), txt:"Tarea creada en "+FASES[faseSel].nombre});
+  else {
+    if(faseSel !== prev.fase) hist.push({t:hoy(), txt:"Pasó de "+FASES[prev.fase].nombre+" a "+FASES[faseSel].nombre});
+    if(t.estado !== prev.estado) hist.push({t:hoy(), txt:"Estado: "+t.estado});
+  }
+  const doc = Object.assign({}, t, {fase:faseSel, historial:hist});
+  delete doc.id; delete doc.avisos; delete doc.libre;
+  if(cerrada(doc) && !doc.cerradaEn) doc.cerradaEn = hoy(); if(!cerrada(doc)) delete doc.cerradaEn;
+  try{
+    const id = nuevaId ? "t"+String(t.n).padStart(2,"0")+"-"+Date.now().toString(36) : abierta;
+    await escribirDoc(id, doc);
+    toast(nuevaId ? "Tarea creada" : "Cambios guardados"); cerrarFicha();
+  }catch(e){ toast(e && e.code === "invalid_argument" ? "Tu acceso no permite editar" : "No se pudo guardar. Probá de nuevo."); }
+}
+async function eliminar(){ try{ await quitarDoc(abierta); toast("Tarea eliminada"); cerrarFicha(); }catch(e){ toast("No se pudo eliminar"); } }
+
+/* ---------- pegar tarea / plantilla ---------- */
+function cerrarModal(){ $("modal").innerHTML = ""; }
+function abrirPlantilla(){
+  $("modal").innerHTML = '<div class="modal-bg" id="mbg"><div class="modal" role="dialog" aria-modal="true" aria-label="Plantilla para la IA"><h2>Plantilla para la IA</h2>' +
+    '<p class="aviso">Copiá este texto y pegalo en ChatGPT o en Claude. Después contale la tarea con tus palabras (al final, donde dice «TAREA:»). La IA te devuelve un bloque ya ordenado: lo copiás y lo pegás en «Pegar tarea».</p>' +
+    '<textarea class="mono" id="plTxt" style="min-height:300px" readonly>'+esc(PLANTILLA)+'</textarea><div class="tools"><button class="btn primary" id="plCopiar" type="button">Copiar plantilla</button><button class="btn" id="plCerrar" type="button">Cerrar</button></div></div></div>';
+  $("plCopiar").onclick = async () => { if(!await copiar(PLANTILLA, "Plantilla copiada")){ $("plTxt").focus(); $("plTxt").select(); toast("Seleccionada: copiala con Ctrl+C"); } };
+  $("plCerrar").onclick = cerrarModal; $("mbg").addEventListener("click", e => { if(e.target.id === "mbg") cerrarModal(); });
+}
+function abrirPegar(){
+  $("modal").innerHTML = '<div class="modal-bg" id="mbg"><div class="modal" role="dialog" aria-modal="true" aria-label="Pegar tarea"><h2>Pegar tarea</h2>' +
+    '<p class="aviso">Pegá el bloque que te dio la IA (formato de la plantilla). La aplicación lo separa en las cuatro fases del ciclo y carga las herramientas de calidad. Si pegás un texto libre, probá «Procesar con Claude».</p>' +
+    '<textarea class="mono" id="pgTxt" style="min-height:240px" placeholder="# TAREA: ..."></textarea><div id="pgPrev"></div>' +
+    '<div class="tools"><button class="btn primary" id="pgProc" type="button">Procesar</button><button class="btn" id="pgClaude" type="button">Procesar con Claude</button><button class="btn" id="pgCerrar" type="button">Cancelar</button></div></div></div>';
+  $("pgCerrar").onclick = cerrarModal; $("mbg").addEventListener("click", e => { if(e.target.id === "mbg") cerrarModal(); });
+  $("pgClaude").disabled = !sample; if(!sample) $("pgClaude").title = "Esta función necesita el permiso de Claude de la página";
+  const mostrar = (p) => {
+    const filas = [["Título",p.titulo],["Tipo",p.tipo],["Área",p.area],["Para",p.responsable],["Prioridad",p.prioridad],["Pedido",p.pedido],["Compromiso",p.compromiso||"sin fecha"]].map(([k,v]) => '<div><span class="k">'+k+'</span> '+esc(v||"—")+'</div>').join("");
+    const sec = [["Planificar",p.objetivo||p.alcance],["Hacer",p.piloto],["Verificar",p.medicion||p.aceptacion],["Actuar",p.actuar]].map(([k,v]) => '<div><span class="k">'+k+'</span> '+(v?esc(v.slice(0,160))+(v.length>160?"…":""):'<i>vacío</i>')+'</div>').join("");
+    $("pgPrev").innerHTML = (p.avisos.length ? '<div class="warn">'+p.avisos.map(esc).join("<br>")+'</div>' : "") + '<div class="prev">'+filas+sec+'</div><div class="tools" style="margin-top:8px"><button class="btn primary" id="pgCrear" type="button">Crear tarea y revisar</button></div>';
+    $("pgCrear").onclick = () => { const b = Object.assign(vacia(), p); b.estado = "Borrador"; b.fase = "P"; b.historial = []; borrador = b; nuevaId = "nueva"; abierta = null; subtab = "pdca"; cerrarModal(); renderFicha(); };
+  };
+  $("pgProc").onclick = () => { const x = $("pgTxt").value.trim(); if(!x){ toast("Pegá primero el texto de la tarea"); return; } mostrar(parseTarea(x)); };
+  $("pgClaude").onclick = async () => {
+    const x = $("pgTxt").value.trim(); if(!x){ toast("Pegá primero el texto de la tarea"); return; }
+    $("pgClaude").disabled = true; $("pgClaude").textContent = "Procesando…";
+    try{ const r = await sample(PLANTILLA + x, {modelTier:"default", cache:false}); const p = parseTarea(r.text); if(r.truncated) p.avisos.push("La respuesta se cortó: revisá que no falten secciones."); mostrar(p); }
+    catch(e){ toast(e && e.code === "not_granted" ? "No diste permiso a Claude en esta página" : "No se pudo procesar con Claude. Probá de nuevo."); }
+    $("pgClaude").disabled = false; $("pgClaude").textContent = "Procesar con Claude";
+  };
+}
+$("btnPlantilla").onclick = abrirPlantilla; $("btnPegar").onclick = abrirPegar;
+$("btnNueva").onclick = () => { borrador = vacia(); nuevaId = "nueva"; abierta = null; subtab = "pdca"; renderFicha(); };
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => { vista = b.dataset.v; render(); });
+document.addEventListener("keydown", e => { if(e.key === "Escape"){ if($("modal").innerHTML) cerrarModal(); else if(abierta || nuevaId) cerrarFicha(); } });
+
+async function iniciar(){
+  render();
+  const timeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
+  try{
+    if(window.claude && window.claude.use){
+      const [d, u, dl, sm] = await Promise.all(["db","user","downloads","sample"].map(n => timeout(Promise.resolve().then(() => claude.use(n)), 12000).catch(() => null)));
+      descargas = dl; sample = sm; db = d;
+      if(db && u){ const w = u.can("data.write"); puedeEscribir = w !== false; }
+    }
+  }catch(e){ db = null; }
+  if(db){
+    if(!puedeEscribir){ $("btnNueva").disabled = $("btnPegar").disabled = true; aviso("Modo lectura: tu acceso permite ver el seguimiento, no cargar tareas.", true); }
+    db.collection("tareas").orderBy("n").onSnapshot(snap => { tareas = snap.docs.map(x => Object.assign({id:x.id}, x.data())); render(!!(abierta || nuevaId)); }, err => { aviso("No se pudo leer el seguimiento compartido ("+(err && err.code || "error")+"). Estás viendo lo guardado en este navegador.", true); db = null; cargarLocal(); render(); });
+  } else {
+    cargarLocal(); render();
+    aviso("Modo local: lo que cargues se guarda solo en este navegador. Para usar el tablero compartido, abrí el link de claude.ai (no el archivo .html).", true);
+  }
+}
+window.addEventListener("error", e => { aviso("Error en la página: "+(e.message||"desconocido"), true); });
+iniciar();
+</script>
+
+</body></html>
